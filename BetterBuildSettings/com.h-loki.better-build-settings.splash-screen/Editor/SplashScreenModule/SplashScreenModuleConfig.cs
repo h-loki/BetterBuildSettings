@@ -7,6 +7,5 @@ public sealed class SplashScreenModuleConfig
 {
     public bool restoreAfterBuild = true;
     public bool showUnityLogo = true;
-    public List<bool> logos = new();
 }
 #endif
