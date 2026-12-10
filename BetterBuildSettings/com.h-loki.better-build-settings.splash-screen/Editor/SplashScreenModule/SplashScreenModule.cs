@@ -37,7 +37,7 @@ public sealed class SplashScreenModule : IBuildModule
     public void Deserialize(JObject payload)
     {
         _config = payload.ToObject<SplashScreenModuleConfig>() ?? new SplashScreenModuleConfig();
-        _config.logos ??= new List<SplashScreenLogoToggle>();
+        _config.logos ??= new List<bool>();
     }
 
     public JObject Serialize() => JObject.FromObject(_config);
@@ -56,22 +56,10 @@ public sealed class SplashScreenModule : IBuildModule
             );
         }
 
-        var togglesByIndex = new Dictionary<int, SplashScreenLogoToggle>();
-        foreach (var toggle in _config.logos)
-        {
-            if (toggle == null || togglesByIndex.ContainsKey(toggle.index))
-                throw new InvalidOperationException("Splash Screen config contains duplicate or empty logo entries.");
-
-            if (toggle.index < 0 || toggle.index >= currentLogos.Length)
-                throw new InvalidOperationException("Splash Screen config contains an invalid logo index: " + toggle.index);
-
-            togglesByIndex.Add(toggle.index, toggle);
-        }
-
         var filteredLogos = new List<PlayerSettings.SplashScreenLogo>(currentLogos.Length);
         for (var index = 0; index < currentLogos.Length; index++)
         {
-            if (currentLogos[index].logo == null || togglesByIndex[index].enabled)
+            if (currentLogos[index].logo == null || _config.logos[index])
                 filteredLogos.Add(currentLogos[index]);
         }
 
@@ -90,12 +78,10 @@ public sealed class SplashScreenModule : IBuildModule
         _hasSnapshot = false;
     }
 
-    private static List<SplashScreenLogoToggle> GetCurrentLogoToggles()
+    private static List<bool> GetCurrentLogoToggles()
     {
         var logos = PlayerSettings.SplashScreen.logos ?? Array.Empty<PlayerSettings.SplashScreenLogo>();
-        return Enumerable.Range(0, logos.Length)
-            .Select(index => new SplashScreenLogoToggle { index = index, enabled = true })
-            .ToList();
+        return Enumerable.Repeat(true, logos.Length).ToList();
     }
 
     private static PlayerSettings.SplashScreenLogo[] CloneLogos(PlayerSettings.SplashScreenLogo[] logos) =>

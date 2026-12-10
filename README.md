@@ -250,6 +250,16 @@ Example config:
 
 Controls which existing Splash Screen logo entries are enabled for a build.
 
+Example config:
+
+```json
+{
+  "restoreAfterBuild": true,
+  "showUnityLogo": true,
+  "logos": [true, false, true]
+}
+```
+
 ### Build Flow
 
 When BUILD is pressed:
