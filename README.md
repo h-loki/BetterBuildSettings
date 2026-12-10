@@ -78,7 +78,7 @@ Better Build Settings is split into separate Unity packages.
 | `com.h-loki.better-build-settings.defines`       | Defines module. Controls scripting define symbols.                         | [Read more](./BetterBuildSettings/com.h-loki.better-build-settings.defines/README.md)       |
 | `com.h-loki.better-build-settings.addressables`  | Addressables module. Controls Addressables groups included in a build.     | [Read more](./BetterBuildSettings/com.h-loki.better-build-settings.addressables/README.md)  |
 | `com.h-loki.better-build-settings.scenes`        | Scenes module. Controls scenes included in build settings.                 | [Read more](./BetterBuildSettings/com.h-loki.better-build-settings.scenes/README.md)        |
-| `com.h-loki.better-build-settings.splash-screen` | Splash Screen module. Controls existing Splash Screen logos.               | [Read more](./BetterBuildSettings/com.h-loki.better-build-settings.splash-screen/README.md) |
+| `com.h-loki.better-build-settings.splash-screen` | Splash Screen module. Controls the Unity Logo.                             | [Read more](./BetterBuildSettings/com.h-loki.better-build-settings.splash-screen/README.md) |
 
 Install the core package first. Then install only the modules you need.
 
@@ -248,17 +248,7 @@ Example config:
 
 #### Splash Screen
 
-Controls which existing Splash Screen logo entries are enabled for a build.
-
-Example config:
-
-```json
-{
-  "restoreAfterBuild": true,
-  "showUnityLogo": true,
-  "logos": [true, false, true]
-}
-```
+Controls whether the Unity Logo is shown during the Splash Screen. Existing custom logo entries are not modified.
 
 ### Build Flow
 

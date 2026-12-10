@@ -2,7 +2,7 @@
   "name": "com.h-loki.better-build-settings.splash-screen",
   "version": "0.1.0-preview.1",
   "displayName": "Better Build Settings - Splash Screen",
-  "description": "Splash Screen logos module for Better Build Settings.",
+  "description": "Unity Logo Splash Screen module for Better Build Settings.",
   "unity": "2021.3",
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.1"

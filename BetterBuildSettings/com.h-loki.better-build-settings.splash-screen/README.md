@@ -2,7 +2,7 @@
 
 # Better Build Settings - Splash Screen
 
-Controls enabling and disabling of existing Splash Screen logo entries.
+Controls whether the Unity Logo is shown during the Splash Screen. Existing custom logo entries are not modified.
 
 Install core first:
 
