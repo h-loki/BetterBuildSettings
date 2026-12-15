@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+﻿#if !UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -45,14 +45,26 @@ public sealed class ScenesModule : IBuildModule
 
     public void Apply(BuildContext context)
     {
-        _originalScenes = EditorBuildSettings.scenes
-            .Select(x => new EditorBuildSettingsScene(x.path, x.enabled))
+        var enabledScenePaths = _config.enabledScenes ?? new List<string>();
+
+        var duplicateScenePaths = enabledScenePaths
+            .GroupBy(path => path, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
             .ToArray();
+
+        if (duplicateScenePaths.Length > 0)
+        {
+            throw new InvalidOperationException(
+                "Scenes config contains duplicate scenes: " +
+                string.Join(", ", duplicateScenePaths)
+            );
+        }
 
         var existingScenePaths = GetAvailableScenePaths()
             .ToHashSet(StringComparer.Ordinal);
 
-        var missingScenePaths = _config.enabledScenes
+        var missingScenePaths = enabledScenePaths
             .Where(x => !existingScenePaths.Contains(x))
             .ToArray();
 
@@ -64,10 +76,9 @@ public sealed class ScenesModule : IBuildModule
             );
         }
 
-        var enabledScenePaths = new HashSet<string>(
-            _config.enabledScenes ?? Enumerable.Empty<string>(),
-            StringComparer.Ordinal
-        );
+        _originalScenes = EditorBuildSettings.scenes
+            .Select(x => new EditorBuildSettingsScene(x.path, x.enabled))
+            .ToArray();
 
         EditorBuildSettings.scenes = enabledScenePaths
             .Select(path => new EditorBuildSettingsScene(path, true))
