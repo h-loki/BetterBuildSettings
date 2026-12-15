@@ -26,6 +26,9 @@ namespace BetterBuildSettings.Core
 
         private bool _isDirty;
         private string _lastLoadedSnapshotJson;
+        private bool _configPending;
+        private bool _reloadScheduled;
+        private int _pendingReloadAttempts;
         
         private string _pendingBuildFolderPatternInsert;
         private string _pendingExecutableNamePatternInsert;
@@ -46,6 +49,8 @@ namespace BetterBuildSettings.Core
         {
             base.OnEnable();
 
+            EditorApplication.projectChanged += OnProjectChanged;
+
             _configName = EditorPrefs.GetString(
                 GetProjectScopedConfigPrefKey(),
                 DefaultConfigName);
@@ -55,6 +60,10 @@ namespace BetterBuildSettings.Core
 
         protected override void OnDisable()
         {
+            EditorApplication.projectChanged -= OnProjectChanged;
+            EditorApplication.delayCall -= TryReloadPendingConfig;
+            _reloadScheduled = false;
+
             _selectedTree?.Dispose();
             _selectedTree = null;
 
@@ -85,6 +94,12 @@ namespace BetterBuildSettings.Core
 
             if (configs.Count == 0)
                 configs.Add(DefaultConfigName);
+
+            if (!configs.Contains(_configName))
+            {
+                configs.Add(_configName);
+                configs.Sort(StringComparer.Ordinal);
+            }
 
             var currentIndex = Mathf.Max(0, configs.IndexOf(_configName));
 
@@ -197,6 +212,15 @@ namespace BetterBuildSettings.Core
 
             EditorGUILayout.BeginVertical();
 
+            if (_configPending)
+            {
+                EditorGUILayout.HelpBox(
+                    $"Profile '{_configName}' is being synchronized. Its settings will appear when the profile file is available.",
+                    MessageType.Info);
+                EditorGUILayout.EndVertical();
+                return;
+            }
+
             if (_selectedModule == null)
             {
                 EditorGUILayout.HelpBox("Select module.", MessageType.Info);
@@ -219,6 +243,9 @@ namespace BetterBuildSettings.Core
 
         private void DrawBottomBar()
         {
+            if (_configPending)
+                return;
+
             DrawOutputSettings();
 
             var rect = GUILayoutUtility.GetRect(
@@ -460,7 +487,23 @@ namespace BetterBuildSettings.Core
             NormalizeConfigName();
             EditorPrefs.SetString(GetProjectScopedConfigPrefKey(), _configName);
 
-            _config = BuildConfigSerializer.LoadOrCreate(_configName);
+            if (!BuildConfigSerializer.TryLoad(_configName, out _config))
+            {
+                if (_configName == DefaultConfigName)
+                {
+                    _config = new BuildConfig();
+                }
+                else
+                {
+                    ClearLoadedConfig();
+                    _configPending = true;
+                    SchedulePendingConfigReload();
+                    return;
+                }
+            }
+
+            _configPending = false;
+            _pendingReloadAttempts = 0;
 
             if (_config.Output == null)
                 _config.Output = new BuildOutputSettings();
@@ -489,6 +532,53 @@ namespace BetterBuildSettings.Core
             SelectModule(_modules.FirstOrDefault());
 
             CaptureSnapshot();
+        }
+
+        private void ClearLoadedConfig()
+        {
+            _selectedTree?.Dispose();
+            _selectedTree = null;
+            _selectedModule = null;
+            _config = null;
+            _modules.Clear();
+            _selectedModuleIds.Clear();
+            _isDirty = false;
+        }
+
+        private void OnProjectChanged()
+        {
+            if (_configPending && !_isDirty)
+            {
+                _pendingReloadAttempts = 0;
+                SchedulePendingConfigReload();
+            }
+        }
+
+        private void SchedulePendingConfigReload()
+        {
+            if (_reloadScheduled || _pendingReloadAttempts >= 3)
+                return;
+
+            _reloadScheduled = true;
+            _pendingReloadAttempts++;
+            EditorApplication.delayCall += TryReloadPendingConfig;
+        }
+
+        private void TryReloadPendingConfig()
+        {
+            _reloadScheduled = false;
+
+            if (!_configPending || _isDirty)
+                return;
+
+            if (BuildConfigSerializer.TryLoad(_configName, out _))
+            {
+                LoadConfig();
+                Repaint();
+                return;
+            }
+
+            SchedulePendingConfigReload();
         }
 
         private void SaveConfig()

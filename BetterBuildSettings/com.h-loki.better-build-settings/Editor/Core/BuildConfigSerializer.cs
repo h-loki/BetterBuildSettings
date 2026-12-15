@@ -11,15 +11,26 @@ namespace BetterBuildSettings.Core
 
         public static BuildConfig LoadOrCreate(string configName)
         {
+            return TryLoad(configName, out var config)
+                ? config
+                : new BuildConfig();
+        }
+
+        public static bool TryLoad(string configName, out BuildConfig config)
+        {
             var path = GetPath(configName);
 
             if (!File.Exists(path))
-                return new BuildConfig();
+            {
+                config = null;
+                return false;
+            }
 
             var json = File.ReadAllText(path);
+            config = Newtonsoft.Json.JsonConvert.DeserializeObject<BuildConfig>(json)
+                     ?? new BuildConfig();
 
-            return Newtonsoft.Json.JsonConvert.DeserializeObject<BuildConfig>(json)
-                   ?? new BuildConfig();
+            return true;
         }
 
         public static void Save(string configName, BuildConfig config)

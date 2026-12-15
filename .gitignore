@@ -14,4 +14,6 @@ LICENSE.meta
 /Sandbox/Builds/
 /Sandbox/*.csproj
 /Sandbox/*.sln
-./idea
+.idea/
+.ai/
+*Sirenix/
