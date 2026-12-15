@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using System;
 using BetterBuildSettings.Core;
 using Newtonsoft.Json.Linq;
@@ -53,4 +52,3 @@ public sealed class SplashScreenModule : IBuildModule
         _hasSnapshot = false;
     }
 }
-#endif

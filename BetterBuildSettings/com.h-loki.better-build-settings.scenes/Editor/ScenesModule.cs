@@ -1,5 +1,4 @@
-﻿#if !UNITY_EDITOR
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using BetterBuildSettings.Core;
@@ -109,4 +108,3 @@ public sealed class ScenesModule : IBuildModule
             .OrderBy(path => path, StringComparer.Ordinal);
     }
 }
-#endif
