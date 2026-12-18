@@ -6,6 +6,7 @@ using BetterBuildSettings.Core.Output;
 using BetterBuildSettings.Core.Output.Naming;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace BetterBuildSettings.Core
@@ -255,6 +256,36 @@ namespace BetterBuildSettings.Core
                 GUILayout.Height(48));
 
             GUI.Box(rect, GUIContent.none, EditorStyles.helpBox);
+            
+            var devBuildRect = new Rect(
+                rect.x + 12,
+                rect.y + 10,
+                180,
+                20);
+
+            var openDirectoryRect = new Rect(
+                rect.x + 12,
+                devBuildRect.y + 16,
+                180,
+                20);
+
+            EditorGUI.BeginChangeCheck();
+
+            _config.Output.DevelopmentBuild = EditorGUI.ToggleLeft(
+                devBuildRect,
+                "Development Build",
+                _config.Output.DevelopmentBuild);
+
+            if (EditorGUI.EndChangeCheck())
+                MarkDirty();
+            
+            _config.Output.DevelopmentBuild = EditorGUI.ToggleLeft(
+                openDirectoryRect,
+                "Open directory after build",
+                _config.Output.IsOpenAfterBuild);
+
+            if (EditorGUI.EndChangeCheck())
+                MarkDirty();
 
             var buttonRect = new Rect(
                 rect.xMax - 172,
@@ -690,7 +721,8 @@ namespace BetterBuildSettings.Core
                 AskForOutputRootBeforeBuild = source.AskForOutputRootBeforeBuild,
                 OutputRoot = source.OutputRoot,
                 BuildFolderPattern = source.BuildFolderPattern,
-                ExecutableNamePattern = source.ExecutableNamePattern
+                ExecutableNamePattern = source.ExecutableNamePattern,
+                DevelopmentBuild = source.DevelopmentBuild
             };
         }
 
@@ -724,14 +756,36 @@ namespace BetterBuildSettings.Core
                 foreach (var module in modulesToApply)
                     module.Apply(context);
 
-                BuildPipeline.BuildPlayer(
+                var buildOptions = _config.Output.DevelopmentBuild
+                    ? BuildOptions.Development
+                    : BuildOptions.None;
+
+                var report = BuildPipeline.BuildPlayer(
                     EditorBuildSettings.scenes
                         .Where(x => x.enabled)
                         .Select(x => x.path)
                         .ToArray(),
                     context.BuildPath,
                     context.Target,
-                    BuildOptions.None);
+                    buildOptions);
+
+                if (report.summary.result == BuildResult.Succeeded)
+                {
+                    var directory = Directory.Exists(context.BuildPath)
+                        ? context.BuildPath
+                        : Path.GetDirectoryName(context.BuildPath);
+
+                    if (directory != null && _config.Output.IsOpenAfterBuild)
+                        Application.OpenURL(Path.GetFullPath(directory));
+                }
+                
+                Debug.Log(
+                    $"Build result: {report.summary.result}\n" +
+                    $"Duration: {report.summary.totalTime:hh\\:mm\\:ss}\n" +
+                    $"Size: {report.summary.totalSize / (1024d * 1024d):F2} MB\n" +
+                    $"Errors: {report.summary.totalErrors}\n" +
+                    $"Warnings: {report.summary.totalWarnings}\n" +
+                    $"Path: {report.summary.outputPath}");
             }
             finally
             {
